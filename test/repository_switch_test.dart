@@ -1,24 +1,43 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:taller3/models/item.dart';
-import 'package:taller3/repositories/sqlite_repository.dart';
 import 'package:taller3/repositories/hive_repository.dart';
+import 'package:taller3/repositories/sqlite_repository.dart';
 
 void main() {
   group('Runtime Dual Persistence Tests', () {
     late SQLiteRepository sqliteRepository;
     late HiveRepository hiveRepository;
+    late Directory hiveTestDir;
+    var initialized = false;
 
     setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+
+      hiveTestDir = Directory.systemTemp.createTempSync('hive_test_');
+      Hive.init(hiveTestDir.path);
+
       sqliteRepository = SQLiteRepository();
       hiveRepository = HiveRepository();
       await hiveRepository.init();
       await hiveRepository.clear();
       await sqliteRepository.deleteDatabase();
+      initialized = true;
     });
 
     tearDownAll(() async {
+      if (!initialized) return;
       await hiveRepository.clear();
       await sqliteRepository.deleteDatabase();
+      await Hive.close();
+      if (hiveTestDir.existsSync()) {
+        hiveTestDir.deleteSync(recursive: true);
+      }
     });
 
     test('A) Independent storage: SQLite and Hive maintain separate data', () async {

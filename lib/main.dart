@@ -131,7 +131,9 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'providers/data_provider.dart';
-import 'screens/home_screen.dart';
+import 'providers/post_provider.dart';
+import 'providers/secret_provider.dart';
+import 'screens/hub_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -141,13 +143,20 @@ void main() async {
   
   await Hive.initFlutter();
   
-  // Initialize DataProvider with repositories
+  // Initialize providers
   final dataProvider = DataProvider();
   await dataProvider.initRepositories();
 
+  final secretProvider = SecretProvider();
+  await secretProvider.init();
+
   runApp(
-    ChangeNotifierProvider.value(
-      value: dataProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: dataProvider),
+        ChangeNotifierProvider(create: (_) => PostProvider()),
+        ChangeNotifierProvider.value(value: secretProvider),
+      ],
       child: const MyApp(),
     ),
   );
@@ -164,7 +173,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
-      home: const HomeScreen(),
+      home: const HubScreen(),
       debugShowCheckedModeBanner: false,
     );
   }

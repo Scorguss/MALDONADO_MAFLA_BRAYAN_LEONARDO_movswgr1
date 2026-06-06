@@ -4,16 +4,24 @@ import 'data_repository.dart';
 
 class HiveRepository implements DataRepository {
   static const String boxName = 'items_box';
-  late Box<Map<String, dynamic>> _box;
+  late Box _box;
 
   @override
   String get name => 'Hive';
 
+  Map<String, dynamic> _asStringKeyMap(dynamic raw) {
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) {
+      return raw.map((key, value) => MapEntry(key.toString(), value));
+    }
+    throw FormatException('Valor Hive inválido: ${raw.runtimeType}');
+  }
+
   Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
-      _box = await Hive.openBox<Map<String, dynamic>>(boxName);
+      _box = await Hive.openBox(boxName);
     } else {
-      _box = Hive.box<Map<String, dynamic>>(boxName);
+      _box = Hive.box(boxName);
     }
   }
 
@@ -23,7 +31,7 @@ class HiveRepository implements DataRepository {
       final key = DateTime.now().millisecondsSinceEpoch.toString();
       final map = item.toMap();
       map['id'] = int.tryParse(key) ?? 0;
-      await _box.put(key, map);
+      await _box.put(key, Map<String, dynamic>.from(map));
       print('[INFO] Item created in Hive');
     } catch (e) {
       print('[ERROR] Create failed in Hive: $e');
@@ -34,10 +42,9 @@ class HiveRepository implements DataRepository {
   @override
   Future<List<Item>> getAll() async {
     try {
-      final items = _box.values
-          .map((map) => Item.fromMap(Map<String, dynamic>.from(map)))
+      return _box.values
+          .map((raw) => Item.fromMap(_asStringKeyMap(raw)))
           .toList();
-      return items;
     } catch (e) {
       print('[ERROR] Get all failed in Hive: $e');
       rethrow;
@@ -48,8 +55,7 @@ class HiveRepository implements DataRepository {
   Future<void> update(Item item) async {
     try {
       final key = item.id.toString();
-      final map = item.toMap();
-      await _box.put(key, map);
+      await _box.put(key, Map<String, dynamic>.from(item.toMap()));
       print('[INFO] Item updated in Hive');
     } catch (e) {
       print('[ERROR] Update failed in Hive: $e');
