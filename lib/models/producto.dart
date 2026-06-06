@@ -3,6 +3,7 @@
 /// 
 /// En una aplicación real, estos datos vendrían de una base de datos o API.
 /// Para este taller, usamos datos hardcoded en memoria.
+library;
 
 class Producto {
   final String id;

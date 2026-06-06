@@ -124,78 +124,48 @@
 /// ├── etc.
 /// 
 /// Pero con Flutter, solo verás FlutterView y sus componentes dibujados
+library;
 
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'providers/data_provider.dart';
+import 'screens/home_screen.dart';
 
-import 'models/producto_service.dart';
-import 'screens/lista_productos_screen.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize sqflite for desktop platforms
+  sqfliteFfiInit();
+  
+  await Hive.initFlutter();
+  
+  // Initialize DataProvider with repositories
+  final dataProvider = DataProvider();
+  await dataProvider.initRepositories();
 
-void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider.value(
+      value: dataProvider,
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    /// ChangeNotifierProvider es un mecanismo simple de estado sin librerías externas complejas
-    /// Simplemente notifica a los widgets que escuchan cambios
-    return ChangeNotifierProvider(
-      create: (context) => ProductoService(),
-      child: MaterialApp(
-        title: 'Taller Flutter',
-        debugShowCheckedModeBanner: false,
-        /// Material 3 Theme
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.blue,
-            brightness: Brightness.light,
-          ),
-          /// Tipografía Material 3
-          typography: Typography.material2021(
-            platform: TargetPlatform.android,
-          ),
-          /// Estilo de componentes Material 3
-          appBarTheme: const AppBarTheme(
-            elevation: 0,
-            centerTitle: true,
-          ),
-          /// Estilos de botones
-          filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 12,
-              ),
-            ),
-          ),
-          outlinedButtonTheme: OutlinedButtonThemeData(
-            style: OutlinedButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 12,
-              ),
-            ),
-          ),
-          /// Estilo de tarjetas
-          cardTheme: CardThemeData(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
-        home: const ListaProductosScreen(),
+    return MaterialApp(
+      title: 'Dual Persistence MVP',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
+      home: const HomeScreen(),
+      debugShowCheckedModeBanner: false,
     );
   }
 }

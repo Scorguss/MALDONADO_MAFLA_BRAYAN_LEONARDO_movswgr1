@@ -19,6 +19,7 @@
 /// ├── FlutterView
 /// │   ├── [Todo el contenido del listado dibujado por Skia]
 /// │   └── [Sin RecyclerView, sin ViewGroup nativo]
+library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +29,7 @@ import '../widgets/producto_card.dart';
 import 'formulario_producto_screen.dart';
 
 class ListaProductosScreen extends StatefulWidget {
-  const ListaProductosScreen({Key? key}) : super(key: key);
+  const ListaProductosScreen({super.key});
 
   @override
   State<ListaProductosScreen> createState() => _ListaProductosScreenState();

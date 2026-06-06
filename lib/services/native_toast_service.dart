@@ -93,6 +93,7 @@
 /// │   └── Toast (Aparece aquí cuando se invoca vía MethodChannel)
 ///
 /// El Toast NOT está en FlutterView, está en la capa del sistema Android
+library;
 
 import 'package:flutter/services.dart';
 

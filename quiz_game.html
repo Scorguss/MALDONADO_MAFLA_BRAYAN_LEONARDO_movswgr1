@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizCore — Diseño Web y CMS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #080b12;
+            --bg2: #0e1120;
+            --bg3: #151829;
+            --bg4: #1c1f35;
+            --c0: #f97316;
+            --c0a: rgba(249,115,22,.13);
+            --c1: #22d3ee;
+            --c1a: rgba(34,211,238,.11);
+            --c2: #84cc16;
+            --c2a: rgba(132,204,22,.11);
+            --c3: #d946ef;
+            --c3a: rgba(217,70,239,.11);
+            --c4: #fb7185;
+            --c4a: rgba(251,113,133,.11);
+            --wh: #e8edf5;
+            --muted: #58607e;
+            --dim: #232642;
+            --bd: #181b2e;
+            --bd2: #1f2338;
+            --green: #4ade80;
+            --red: #f87171;
+            --font: 'Plus Jakarta Sans', sans-serif;
+            --mono: 'IBM Plex Mono', monospace;
+        }
+        
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--wh);
+            min-height: 100vh;
+            background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+        
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* ─── TOPBAR ─── */
+        .topbar {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background: rgba(8,11,18,.93);
+            border-bottom: 1px solid var(--bd);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        
+        .logo-mark {
+            width: 28px;
+            height: 28px;
+            background: var(--c0);
+            clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: #000;
+            font-family: var(--mono);
+        }
+        
+        .logo-text {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+            font-family: var(--mono);
+        }
+        
+        .logo-text span { color: var(--c0); }
+        
+        .hud {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .chip {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            background: var(--bg3);
+            border: 1px solid var(--bd2);
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--mono);
+            clip-path: polygon(6px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 6px);
+        }
+        
+        .chip .ico { font-size: 10px; }
+        .chip.sc .v { color: var(--c0); }
+        .chip.lv .v { color: var(--red); }
+        .chip.st .v { color: var(--c2); }
+
+        /* ─── FLOAT ─── */
+        .sfloat {
+            position: fixed;
+            top: 60px;
+            right: 16px;
+            padding: 4px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: var(--mono);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 9999;
+            clip-path: polygon(7px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 7px);
+        }
+        
+        .sfloat.up { animation: fup .9s ease forwards; }
+        .sfloat.pos { background: var(--green); color: #000; }
+        .sfloat.neg { background: var(--red); color: #000; }
+        
+        @keyframes fup {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-34px); }
+        }
+
+        /* ─── CONTAINER ─── */
+        .container {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 26px 18px 60px;
+        }
+
+
+        /* ─── HEADER ─── */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: var(--c0);
+            margin-bottom: 8px;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -.5px;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 11px;
+            font-family: var(--mono);
+            letter-spacing: .8px;
+            text-transform: uppercase;
+        }
+
+        /* ─── HERO ─── */
+        .hero {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+            padding: 32px;
+        }
+
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        .hero-glow {
+            position: absolute;
+            top: -100px;
+            left: -60px;
+            width: 380px;
+            height: 380px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(249,115,22,.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-title {
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+
+        .hero-title span { color: var(--c0); }
+
+        .hero-sub {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.8;
+            font-family: var(--mono);
+        }
+
+        /* ─── MODULE GRID ─── */
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .lcard {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            cursor: pointer;
+            position: relative;
+            transition: transform .12s, border-color .13s, box-shadow .13s;
+            clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+        }
+
+        .lcard.unlocked:hover {
+            transform: translateY(-4px);
+        }
+
+        .lcard.locked {
+            opacity: .28;
+            cursor: default;
+            filter: grayscale(1);
+        }
+
+        .lcard-bar {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+        }
+
+        .c0 .lcard-bar { background: var(--c0); }
+        .c1 .lcard-bar { background: var(--c1); }
+        .c2 .lcard-bar { background: var(--c2); }
+        .c3 .lcard-bar { background: var(--c3); }
+        .c4 .lcard-bar { background: var(--c4); }
+
+        .c0.unlocked:hover { border-color: rgba(249,115,22,.45); box-shadow: 0 6px 24px rgba(249,115,22,.13); }
+        .c1.unlocked:hover { border-color: rgba(34,211,238,.45); box-shadow: 0 6px 24px rgba(34,211,238,.11); }
+        .c2.unlocked:hover { border-color: rgba(132,204,22,.45); box-shadow: 0 6px 24px rgba(132,204,22,.10); }
+        .c3.unlocked:hover { border-color: rgba(217,70,239,.45); box-shadow: 0 6px 24px rgba(217,70,239,.10); }
+        .c4.unlocked:hover { border-color: rgba(251,113,133,.45); box-shadow: 0 6px 24px rgba(251,113,133,.11); }
+
+        .c0.done { border-color: rgba(249,115,22,.28); }
+        .c1.done { border-color: rgba(34,211,238,.28); }
+        .c2.done { border-color: rgba(132,204,22,.28); }
+        .c3.done { border-color: rgba(217,70,239,.28); }
+        .c4.done { border-color: rgba(251,113,133,.28); }
+
+        .lock-pin {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 18px;
+            height: 18px;
+            background: var(--bg4);
+            border: 1px solid var(--bd2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            clip-path: polygon(3px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 3px);
+        }
+
+        .lock-pin svg { width: 9px; height: 9px; fill: var(--dim); }
+
+        .lcard-body {
+            padding: 14px 14px 14px 18px;
+        }
+
+        .lcard-num {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            font-family: var(--mono);
+        }
+
+        .c0 .lcard-num { color: var(--c0); }
+        .c1 .lcard-num { color: var(--c1); }
+        .c2 .lcard-num { color: var(--c2); }
+        .c3 .lcard-num { color: var(--c3); }
+        .c4 .lcard-num { color: var(--c4); }
+
+        .lcard-icon { font-size: 22px; margin-bottom: 6px; }
+
+        .lcard-name {
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 2px;
+            line-height: 1.3;
+            color: var(--wh);
+        }
+
+        .lcard-desc {
+            font-size: 10px;
+            color: var(--muted);
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .ldots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--bg4);
+            border: 1.5px solid var(--bd2);
+            transition: all .3s;
+        }
+
+        .dot.l0 { background: var(--c0); border-color: var(--c0); box-shadow: 0 0 7px rgba(249,115,22,.55); }
+        .dot.l1 { background: var(--c1); border-color: var(--c1); box-shadow: 0 0 7px rgba(34,211,238,.55); }
+        .dot.l2 { background: var(--c2); border-color: var(--c2); box-shadow: 0 0 7px rgba(132,204,22,.55); }
+        .dot.l3 { background: var(--c3); border-color: var(--c3); box-shadow: 0 0 7px rgba(217,70,239,.55); }
+        .dot.l4 { background: var(--c4); border-color: var(--c4); box-shadow: 0 0 7px rgba(251,113,133,.55); }
+
+        /* ─── STATS ─── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            padding: 16px 14px;
+            clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+        }
+
+        .stat-box .n {
+            font-size: 26px;
+            font-weight: 800;
+            font-family: var(--mono);
+        }
+
+        .stat-box .l {
+            font-size: 9px;
+            color: var(--muted);
+            margin-top: 3px;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            font-family: var(--mono);
+        }
+
+        .ss0 .n { color: var(--c0); }
+        .ss1 .n { color: var(--c3); }
+        .ss2 .n { color: var(--c1); }
+
+        /* ─── GAME ─── */
+        .gwrap {
+            max-width: 740px;
+            margin: 0 auto;
+            padding: 18px 16px 50px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 14px;
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            padding: 6px 14px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color .15s, border-color .15s;
+            font-family: var(--mono);
+            clip-path: polygon(6px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 6px);
+        }
+
+        .back-btn:hover { color: var(--wh); border-color: rgba(255,255,255,.1); }
+        .back-btn svg { width: 11px; height: 11px; fill: currentColor; }
+
+        .mod-hdr {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+        }
+
+        .mod-stripe {
+            width: 3px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+
+        .ms0 { background: var(--c0); }
+        .ms1 { background: var(--c1); }
+        .ms2 { background: var(--c2); }
+        .ms3 { background: var(--c3); }
+        .ms4 { background: var(--c4); }
+
+        .mod-iw {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .mi0 { background: var(--c0a); }
+        .mi1 { background: var(--c1a); }
+        .mi2 { background: var(--c2a); }
+        .mi3 { background: var(--c3a); }
+        .mi4 { background: var(--c4a); }
+
+        .mod-nm {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--wh);
+        }
+
+        .mod-ds {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 1px;
+            font-family: var(--mono);
+        }
+
+        /* ─── PROGRESS ─── */
+        .prog-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            padding: 9px 14px;
+            margin-bottom: 10px;
+        }
+
+        .seg-bar {
+            flex: 1;
+            display: flex;
+            gap: 3px;
+        }
+
+        .seg {
+            flex: 1;
+            height: 4px;
+            background: var(--bg4);
+            border-radius: 2px;
+            transition: background .3s;
+        }
+
+        .seg.on.s0 { background: var(--c0); }
+        .seg.on.s1 { background: var(--c1); }
+        .seg.on.s2 { background: var(--c2); }
+        .seg.on.s3 { background: var(--c3); }
+        .seg.on.s4 { background: var(--c4); }
+
+        .plbl {
+            font-size: 10px;
+            color: var(--muted);
+            font-weight: 600;
+            white-space: nowrap;
+            font-family: var(--mono);
+        }
+
+        /* ─── TIMER ─── */
+        .tbar {
+            position: relative;
+            height: 28px;
+            width: 76px;
+            flex-shrink: 0;
+        }
+
+        .tbar-bg {
+            position: absolute;
+            inset: 0;
+            background: var(--bg3);
+            border: 1px solid var(--bd2);
+        }
+
+        .tbar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            transition: width 1s linear;
+            transform-origin: left;
+        }
+
+        .t0 .tbar-fill { background: var(--c0); }
+        .t1 .tbar-fill { background: var(--c1); }
+        .t2 .tbar-fill { background: var(--c2); }
+        .t3 .tbar-fill { background: var(--c3); }
+        .t4 .tbar-fill { background: var(--c4); }
+
+        .tbar-lbl {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--mono);
+            color: var(--wh);
+        }
+
+        .tbar.hot .tbar-bg { border-color: var(--red); }
+        .tbar.hot .tbar-fill { background: var(--red) !important; }
+        .tbar.hot .tbar-lbl { color: var(--red); animation: hotpulse .5s infinite alternate; }
+
+        @keyframes hotpulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        /* ─── QUESTION ─── */
+        .qcard {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            padding: 20px 18px;
+            margin-bottom: 8px;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+        }
+
+        .qey {
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-family: var(--mono);
+        }
+
+        .e0 { color: var(--c0); }
+        .e1 { color: var(--c1); }
+        .e2 { color: var(--c2); }
+        .e3 { color: var(--c3); }
+        .e4 { color: var(--c4); }
+
+        .qtxt {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--wh);
+            line-height: 1.7;
+        }
+
+        /* ─── OPTIONS ─── */
+        .opts {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 14px;
+            border: 1.5px solid var(--bd2);
+            background: var(--bg2);
+            cursor: pointer;
+            text-align: left;
+            transition: border-color .1s, background .1s, transform .1s;
+            clip-path: polygon(4px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 4px);
+        }
+
+        .opt:hover:not(:disabled) {
+            background: var(--bg3);
+            transform: translateX(4px);
+        }
+
+        .opt-key {
+            min-width: 28px;
+            height: 28px;
+            border: 1px solid var(--bd2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--muted);
+            flex-shrink: 0;
+            background: var(--bg3);
+            margin-top: 1px;
+            font-family: var(--mono);
+            clip-path: polygon(4px 0%, 100% 0%, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0% 100%, 0% 0%);
+        }
+
+        .opt-txt {
+            font-size: 13px;
+            color: var(--wh);
+            line-height: 1.5;
+        }
+
+        .opt.correct {
+            border-color: rgba(74,222,128,.5);
+            background: rgba(74,222,128,.06);
+        }
+
+        .opt.correct .opt-key {
+            border-color: var(--green);
+            background: var(--green);
+            color: #000;
+        }
+
+        .opt.correct .opt-txt { color: #bbf7d0; }
+
+        .opt.incorrect {
+            border-color: rgba(248,113,113,.45);
+            background: rgba(248,113,113,.06);
+        }
+
+        .opt.incorrect .opt-key {
+            border-color: var(--red);
+            background: var(--red);
+            color: #000;
+        }
+
+        .opt.incorrect .opt-txt { color: #fecaca; }
+
+        .opt:disabled { cursor: default; }
+
+        .fb {
+            margin-top: 7px;
+            padding: 10px 14px;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.55;
+            display: none;
+            text-align: left;
+            font-family: var(--mono);
+            clip-path: polygon(4px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 4px);
+        }
+
+        .fb.show { display: block; }
+        .fb.ok { background: rgba(74,222,128,.07); border: 1.5px solid rgba(74,222,128,.25); color: #86efac; }
+        .fb.bad { background: rgba(248,113,113,.07); border: 1.5px solid rgba(248,113,113,.25); color: #fca5a5; }
+
+        .nxtbtn {
+            display: none;
+            width: 100%;
+            margin-top: 8px;
+            padding: 12px;
+            border: none;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            font-family: var(--mono);
+            color: #000;
+            transition: opacity .15s, transform .1s;
+            clip-path: polygon(8px 0%, 100% 0%, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 0% 0%);
+        }
+
+        .nxtbtn:hover { opacity: .85; }
+        .nxtbtn:active { transform: scale(.99); }
+        .nxtbtn.show { display: block; }
+
+        .nb0 { background: var(--c0); }
+        .nb1 { background: var(--c1); }
+        .nb2 { background: var(--c2); }
+        .nb3 { background: var(--c3); }
+        .nb4 { background: var(--c4); }
+
+        /* ─── RESULT SCREEN ─── */
+        .result-container {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 50px);
+            padding: 20px;
+        }
+
+        .result-container.active { display: flex; }
+
+        .ldbox {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            max-width: 420px;
+            width: 100%;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+        }
+
+        .ldtop {
+            padding: 26px 24px 18px;
+            text-align: center;
+        }
+
+        .ldicon { font-size: 32px; margin-bottom: 10px; }
+
+        .ldbadge {
+            display: inline-block;
+            padding: 3px 11px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            font-family: var(--mono);
+            clip-path: polygon(5px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 5px);
+        }
+
+        .ldtitle {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 4px;
+            color: var(--wh);
+        }
+
+        .ldsub {
+            font-size: 10px;
+            color: var(--muted);
+            margin-bottom: 16px;
+            line-height: 1.6;
+            font-family: var(--mono);
+        }
+
+        .bdots {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .bd {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--bg4);
+            border: 2px solid var(--bd2);
+            transition: all .4s;
+        }
+
+        .bd.l0 { background: var(--c0); border-color: var(--c0); transform: scale(1.25); box-shadow: 0 0 14px rgba(249,115,22,.6); }
+        .bd.l1 { background: var(--c1); border-color: var(--c1); transform: scale(1.25); box-shadow: 0 0 14px rgba(34,211,238,.6); }
+        .bd.l2 { background: var(--c2); border-color: var(--c2); transform: scale(1.25); box-shadow: 0 0 14px rgba(132,204,22,.6); }
+        .bd.l3 { background: var(--c3); border-color: var(--c3); transform: scale(1.25); box-shadow: 0 0 14px rgba(217,70,239,.6); }
+        .bd.l4 { background: var(--c4); border-color: var(--c4); transform: scale(1.25); box-shadow: 0 0 14px rgba(251,113,133,.6); }
+
+        .ldstats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid var(--bd);
+        }
+
+        .ldst {
+            padding: 14px 8px;
+            text-align: center;
+            border-right: 1px solid var(--bd);
+        }
+
+        .ldst:last-child { border-right: none; }
+
+        .ldst .v {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--wh);
+            font-family: var(--mono);
+        }
+
+        .ldst .l {
+            font-size: 8px;
+            color: var(--muted);
+            margin-top: 3px;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            font-family: var(--mono);
+        }
+
+        .ldbtns {
+            border-top: 1px solid var(--bd);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ldbtn {
+            padding: 14px;
+            border: none;
+            border-top: 1px solid var(--bd);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            cursor: pointer;
+            font-family: var(--mono);
+            transition: opacity .15s;
+            color: #000;
+        }
+
+        .ldbtn:first-child { border-top: none; }
+        .ldbtn:hover { opacity: .85; }
+        .ldbtn.sec { background: var(--bg3); color: var(--muted); }
+        .ldbtn.sec:hover { color: var(--wh); }
+
+        /* ─── FINAL SCREEN ─── */
+        .final-container {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 50px);
+            padding: 20px;
+        }
+
+        .final-container.active { display: flex; }
+
+        .final-box {
+            background: var(--bg2);
+            border: 1px solid var(--bd2);
+            max-width: 520px;
+            width: 100%;
+            padding: 32px;
+            text-align: center;
+            clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+        }
+
+        .final-icon { font-size: 48px; margin-bottom: 20px; }
+
+        .final-title {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: var(--c2);
+        }
+
+        .final-text {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 20px;
+            line-height: 1.7;
+            font-family: var(--mono);
+        }
+
+        .cert {
+            background: linear-gradient(135deg, rgba(249,115,22,.1) 0%, rgba(217,70,239,.1) 100%);
+            border: 1px solid rgba(249,115,22,.2);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .cert-list { margin: 15px 0; }
+        .cert-list li { font-size: 11px; color: var(--wh); margin: 6px 0; }
+
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .header h1 { font-size: 20px; }
+            .level-grid { grid-template-columns: 1fr 1fr; }
+            .gwrap { padding: 12px 12px 40px; }
+        }
+    </style>
+
+</head>
+<body>
+
+</head>
+<body>
+
+<div class="topbar">
+    <div class="logo">
+        <div class="logo-mark">Q</div>
+        <div class="logo-text">Quiz<span>Core</span></div>
+    </div>
+    <div class="hud">
+        <div class="chip sc"><span class="ico">◆</span><span class="v" id="hud-sc">0</span></div>
+        <div class="chip lv"><span class="ico">♥</span><span class="v" id="hud-lv">3</span></div>
+        <div class="chip st"><span class="ico">⚡</span><span class="v" id="hud-st">0</span></div>
+    </div>
+</div>
+<div class="sfloat" id="sfloat"></div>
+
+<!-- ══ MAP SCREEN ══ -->
+<div class="screen active" id="map-screen">
+    <div class="container">
+        <div class="header">
+            <h1>Quiz<span style="color: var(--c0);">Core</span></h1>
+            <p>Diseño Web y CMS • 40 preguntas • 5 módulos</p>
+        </div>
+
+        <div class="hero">
+            <div class="hero-grid"></div>
+            <div class="hero-glow"></div>
+            <div class="hero-body">
+                <h2 class="hero-title">¡Demuestra tu conocimiento!</h2>
+                <p class="hero-sub">Completa los 5 módulos de Diseño Web y CMS. Necesitas <b style="color: var(--c2);">80% en cada módulo</b> para pasar. Tienes <b style="color: var(--red);">3 intentos</b> para cada uno.</p>
+            </div>
+        </div>
+
+        <div class="level-grid" id="level-grid"></div>
+
+        <div class="stats-row">
+            <div class="stat-box ss0"><div class="n" id="stat-pts">0</div><div class="l">puntos</div></div>
+            <div class="stat-box ss1"><div class="n" id="stat-lvls">0/5</div><div class="l">módulos</div></div>
+            <div class="stat-box ss2"><div class="n" id="stat-acc">—</div><div class="l">precisión</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div class="screen" id="game-screen">
+    <div class="gwrap">
+        <button class="back-btn" onclick="goMap()">
+            <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" fill="currentColor"/></svg>
+            ← mapa
+        </button>
+
+        <div class="mod-hdr" id="mod-hdr">
+            <div class="mod-stripe" id="mod-stripe"></div>
+            <div class="mod-iw" id="mod-iw"></div>
+            <div>
+                <div class="mod-nm" id="mod-nm">Módulo</div>
+                <div class="mod-ds" id="mod-ds">desc</div>
+            </div>
+        </div>
+
+        <div class="prog-row">
+            <div class="seg-bar" id="seg-bar"></div>
+            <div class="plbl" id="qpl">1/8</div>
+            <div class="tbar" id="tbar" class="t0">
+                <div class="tbar-bg"></div>
+                <div class="tbar-fill" id="tbar-fill"></div>
+                <div class="tbar-lbl" id="tbar-lbl">60s</div>
+            </div>
+        </div>
+
+        <div class="qcard">
+            <div class="qey" id="qey">Pregunta 1</div>
+            <div class="qtxt" id="qt"></div>
+        </div>
+
+        <div class="opts" id="opts"></div>
+        <div class="fb" id="fb"></div>
+        <button class="nxtbtn" id="nxtbtn" onclick="nextQuestion()">Siguiente →</button>
+    </div>
+</div>
+
+<!-- ══ RESULT SCREEN ══ -->
+<div class="screen result-container" id="result-screen">
+    <div class="ldbox" id="ldbox">
+        <div class="ldtop">
+            <div class="ldicon" id="ldicon">🎯</div>
+            <div class="ldbadge" id="ldbadge" style="background: var(--c0a); color: var(--c0);">modulo completo</div>
+            <div class="ldtitle" id="ldtitle">Módulo 1</div>
+            <div class="ldsub" id="ldsub">Fundamentos</div>
+            <div class="bdots">
+                <div class="bd"></div>
+                <div class="bd"></div>
+                <div class="bd"></div>
+            </div>
+        </div>
+        <div class="ldstats">
+            <div class="ldst"><div class="v" id="ld-cor">6/8</div><div class="l">correctas</div></div>
+            <div class="ldst"><div class="v" id="ld-pts">120</div><div class="l">puntos</div></div>
+            <div class="ldst"><div class="v" id="ld-acc">75%</div><div class="l">precisión</div></div>
+        </div>
+        <div class="ldbtns">
+            <button class="ldbtn sec" onclick="retryModule()">Reintentar</button>
+            <button class="ldbtn" id="ldnext" onclick="goNextOrMap()" style="background: var(--c0); color: #000;">Siguiente módulo →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ FINAL SCREEN ══ -->
+<div class="screen final-container" id="final-screen">
+    <div class="final-box">
+        <div class="final-icon">🏆</div>
+        <div class="final-title">¡FELICIDADES!</div>
+        <p class="final-text">Has completado todos los módulos con éxito. Demuestra que dominas los conceptos clave de Diseño Web y CMS.</p>
+        
+        <div class="cert">
+            <div style="font-size: 18px; font-weight: 800; margin-bottom: 15px; color: var(--c0);">Certificado de Finalización</div>
+            <ul class="cert-list">
+                <li>✓ WordPress y sistemas CMS</li>
+                <li>✓ Diseño Web y UX</li>
+                <li>✓ Estructura de información</li>
+                <li>✓ Administración y seguridad</li>
+                <li>✓ Plantillas y temas</li>
+            </ul>
+        </div>
+
+        <button class="ldbtn" onclick="location.reload()" style="background: var(--c2); color: #000; width: 100%; margin-top: 20px;">Reiniciar Quiz →</button>
+    </div>
+</div>
+
+<script>
+    // Banco de Preguntas - 40 preguntas en 5 módulos
+    const quizData = {
+        modules: [
+            {
+                title: "Módulo 1: WordPress & CMS",
+                questions: [
+                    // Tema 1.1
+                    {
+                        question: "¿Cuál de las siguientes afirmaciones describe mejor a WordPress como CMS?",
+                        answers: [
+                            "Es el sistema de gestión de contenidos (CMS) de código abierto más utilizado en el mundo, que permite crear y administrar sitios web sin necesidad de programar.",
+                            "Es un lenguaje de programación especializado para crear páginas web dinámicas.",
+                            "Es un servicio de hosting web que incluye dominio y alojamiento gratuito.",
+                            "Es una herramienta de diseño gráfico para crear mockups de sitios web."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Cuál es la diferencia principal entre WordPress.com y WordPress.org?",
+                        answers: [
+                            "WordPress.org es la versión auto-alojada (self-hosted) con control total, mientras que WordPress.com es un servicio administrado con limitaciones en temas y plugins.",
+                            "WordPress.org es de pago y WordPress.com es completamente gratuito con todas las funciones.",
+                            "WordPress.com es para sitios empresariales y WordPress.org solo para blogs personales.",
+                            "No existe diferencia; ambos son exactamente el mismo producto con distinto nombre."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Qué es el editor Gutenberg en WordPress?",
+                        answers: [
+                            "El editor de bloques nativo de WordPress que permite construir páginas y entradas añadiendo, reorganizando y configurando bloques de contenido (texto, imagen, botón, etc.) visualmente.",
+                            "Un plugin de seguridad que protege WordPress contra ataques de fuerza bruta.",
+                            "Un tema premium de WordPress orientado a sitios de noticias y medios digitales.",
+                            "Un servicio externo de hosting optimizado exclusivamente para WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Qué son los plugins en WordPress y para qué sirven?",
+                        answers: [
+                            "Son extensiones de software que añaden funcionalidades específicas a WordPress (formularios, SEO, seguridad, e-commerce, etc.) sin necesidad de modificar el código principal.",
+                            "Son los archivos de imagen y video que se suben a la biblioteca multimedia de WordPress.",
+                            "Son las plantillas de diseño que controlan la apariencia visual del sitio web.",
+                            "Son los roles de usuario que determinan quién puede publicar contenido en el sitio."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Cómo se garantiza principalmente el diseño responsivo en un sitio WordPress?",
+                        answers: [
+                            "Eligiendo un tema (theme) que esté diseñado con CSS responsivo, de modo que el sitio se adapte automáticamente a móvil, tablet y escritorio.",
+                            "Instalando un plugin llamado 'Responsive' disponible en el repositorio oficial de WordPress.",
+                            "Creando versiones distintas del sitio para cada tipo de dispositivo desde el panel de administración.",
+                            "Activando la opción 'Vista móvil' en el menú de Configuración > General de WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Cómo se accede al panel de administración (wp-admin) de un sitio WordPress?",
+                        answers: [
+                            "Ingresando a tusitio.com/wp-admin en el navegador e iniciando sesión con usuario y contraseña de administrador.",
+                            "Conectándose al servidor FTP y ejecutando el archivo admin.exe.",
+                            "Enviando una solicitud de acceso por email al equipo de soporte de WordPress.org.",
+                            "Accediendo a la base de datos MySQL y ejecutando el comando GRANT ADMIN."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    {
+                        question: "¿Cuál de las siguientes afirmaciones sobre el uso global de WordPress es correcta?",
+                        answers: [
+                            "WordPress impulsa aproximadamente el 40% de todos los sitios web de internet, siendo el CMS más utilizado a nivel mundial.",
+                            "WordPress es el tercer CMS más usado, superado por Joomla y Drupal en número de instalaciones.",
+                            "WordPress solo se usa para blogs personales y no es adecuado para sitios empresariales.",
+                            "WordPress fue desarrollado por Google como parte de su suite de herramientas web."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.1"
+                    },
+                    // Tema 1.2 - primera pregunta
+                    {
+                        question: "¿Qué es el Personalizador (Customizer) de WordPress?",
+                        answers: [
+                            "Una herramienta integrada en WordPress que permite modificar el diseño visual del sitio (colores, tipografía, logotipo, menús) con una vista previa en tiempo real antes de publicar los cambios.",
+                            "Un plugin de terceros que permite instalar temas de pago en WordPress de forma gratuita.",
+                            "El archivo de configuración principal de WordPress donde se guardan las credenciales de la base de datos.",
+                            "Una sección del panel de administración para gestionar los pedidos de una tienda WooCommerce."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    }
+                ]
+            },
+            {
+                title: "Módulo 2: UX & Objetivos",
+                questions: [
+                    // Tema 1.2 - preguntas 2-6
+                    {
+                        question: "¿Cómo se aplica el diseño de experiencia de usuario (UX) al crear un sitio en WordPress?",
+                        answers: [
+                            "Definiendo una navegación clara, tiempos de carga rápidos, contenido bien estructurado y llamadas a la acción visibles, para que el visitante encuentre lo que busca sin esfuerzo.",
+                            "Instalando el mayor número posible de plugins para ofrecer muchas funcionalidades al usuario.",
+                            "Usando el tema con más estrellas en el repositorio oficial de WordPress.org.",
+                            "Publicando el mayor número de entradas de blog posible para aumentar el contenido del sitio."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    },
+                    {
+                        question: "¿Qué constructor de páginas (page builder) de WordPress es ampliamente utilizado para diseñar con enfoque en UX sin escribir código?",
+                        answers: [
+                            "Elementor, un plugin que ofrece diseño visual drag & drop, con plantillas y control preciso sobre la experiencia del usuario.",
+                            "phpMyAdmin, utilizado para gestionar la base de datos del sitio WordPress.",
+                            "WooCommerce, el plugin oficial de comercio electrónico para WordPress.",
+                            "Akismet, el plugin de filtro de spam de comentarios de WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    },
+                    {
+                        question: "¿Para qué sirve crear un wireframe antes de empezar a construir un sitio en WordPress?",
+                        answers: [
+                            "Para definir la estructura, distribución de secciones y flujo de navegación del sitio antes de instalar el tema o diseñar visualmente, ahorrando tiempo y cambios costosos.",
+                            "Para generar automáticamente el código PHP que WordPress usará como plantilla del sitio.",
+                            "Para configurar la base de datos MySQL antes de instalar WordPress en el servidor.",
+                            "Para activar la caché del sitio y mejorar la velocidad de carga en WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    },
+                    {
+                        question: "En el contexto de WordPress, ¿cuál es la diferencia entre el diseño web (visual) y el UX design?",
+                        answers: [
+                            "El diseño web se enfoca en la apariencia del tema (colores, tipografías, imágenes), mientras que el UX design se centra en que el usuario pueda navegar, encontrar información y cumplir objetivos fácilmente.",
+                            "El UX design solo aplica a aplicaciones móviles nativas, no a sitios WordPress.",
+                            "El diseño web requiere conocimientos de PHP, mientras que el UX design requiere solo diseño gráfico.",
+                            "Ambos términos son equivalentes cuando se trabaja con WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    },
+                    {
+                        question: "¿Cuál de las siguientes prácticas corresponde a una prueba de usabilidad en un sitio WordPress?",
+                        answers: [
+                            "Pedir a usuarios reales que realicen tareas en el sitio (buscar un producto, completar un formulario) y observar si encuentran dificultades de navegación o comprensión.",
+                            "Ejecutar el escáner de malware del plugin Wordfence para detectar vulnerabilidades de seguridad.",
+                            "Verificar que todos los plugins instalados son compatibles con la versión actual de WordPress.",
+                            "Comprobar que la base de datos MySQL no contiene tablas duplicadas o corruptas."
+                        ],
+                        correct: 0,
+                        category: "Tema 1.2"
+                    },
+                    // Tema 2.1 - primeras 3 preguntas
+                    {
+                        question: "¿Cuál es el primer paso recomendado antes de instalar WordPress y elegir un tema?",
+                        answers: [
+                            "Definir el objetivo del sitio, el público al que va dirigido y el tipo de contenido que se publicará (blog, tienda, portafolio, corporativo, etc.).",
+                            "Instalar todos los plugins disponibles en el repositorio de WordPress.org.",
+                            "Comprar el tema más vendido en ThemeForest sin revisar si se adapta al proyecto.",
+                            "Configurar inmediatamente el plugin de SEO Yoast antes de crear cualquier página."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.1"
+                    },
+                    {
+                        question: "Si el objetivo del sitio WordPress es vender productos en línea, ¿qué plugin es indispensable instalar?",
+                        answers: [
+                            "WooCommerce, el plugin oficial de comercio electrónico para WordPress que añade catálogo, carrito, pagos y gestión de pedidos.",
+                            "Akismet Anti-Spam, que filtra los comentarios de spam en el blog del sitio.",
+                            "Yoast SEO, el plugin de optimización para motores de búsqueda.",
+                            "Wordfence Security, el plugin de seguridad y firewall para WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.1"
+                    },
+                    {
+                        question: "¿Cómo se configura una página estática como portada (página de inicio) en WordPress?",
+                        answers: [
+                            "Desde Ajustes > Lectura, seleccionando 'Una página estática' y eligiendo la página creada previamente como portada.",
+                            "Editando directamente el archivo index.php del tema activo desde el editor de archivos del CMS.",
+                            "Instalando un plugin llamado 'Static Home Page' desde el repositorio de WordPress.org.",
+                            "Renombrando la página deseada como 'index' desde la sección de páginas del panel de administración."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.1"
+                    }
+                ]
+            },
+            {
+                title: "Módulo 3: Diseño & Elementos",
+                questions: [
+                    // Tema 2.1 - preguntas 4-5
+                    {
+                        question: "¿Qué es una landing page en WordPress y cuál es su objetivo principal?",
+                        answers: [
+                            "Una página diseñada con un único objetivo de conversión (suscripción, descarga, compra), sin menú de navegación que distraiga al visitante.",
+                            "La página de inicio del panel de administración (wp-admin) donde se muestran las estadísticas del sitio.",
+                            "La primera página que WordPress crea automáticamente al instalar el CMS.",
+                            "Una página de error 404 personalizada que aparece cuando el usuario accede a una URL incorrecta."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.1"
+                    },
+                    {
+                        question: "¿Desde dónde se crean y gestionan los menús de navegación en WordPress?",
+                        answers: [
+                            "Desde Apariencia > Menús en el panel de administración, donde se pueden añadir páginas, entradas, categorías y enlaces personalizados a los menús del sitio.",
+                            "Desde Ajustes > Permalinks, donde se define la estructura de las URLs de navegación.",
+                            "Desde Herramientas > Importar, cargando un archivo XML con la estructura del menú.",
+                            "Desde Usuarios > Tu Perfil, en la sección de preferencias de navegación."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.1"
+                    },
+                    // Tema 2.2 - todas las 6 preguntas
+                    {
+                        question: "¿Qué elementos de diseño controla el tema (theme) activo en WordPress?",
+                        answers: [
+                            "La apariencia visual completa del sitio: disposición del layout, colores, tipografías, cabecera, pie de página y estilos de los elementos.",
+                            "La seguridad del sitio, el rendimiento del servidor y las copias de seguridad automáticas.",
+                            "El contenido de las entradas, páginas y la gestión de usuarios del sitio.",
+                            "La configuración del servidor web, PHP y la base de datos MySQL."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.2"
+                    },
+                    {
+                        question: "¿Para qué se utiliza un tema hijo (child theme) en WordPress?",
+                        answers: [
+                            "Para personalizar el diseño de un tema sin modificar sus archivos originales, de forma que las actualizaciones del tema padre no borren los cambios realizados.",
+                            "Para crear una segunda versión del sitio con diferente idioma y contenido distinto al original.",
+                            "Para reducir el peso del sitio eliminando los estilos CSS que no se usan en el tema padre.",
+                            "Para instalar dos temas de forma simultánea y alternar entre ellos según el tipo de usuario."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.2"
+                    },
+                    {
+                        question: "En temas compatibles con el Full Site Editing (FSE), ¿dónde se configuran los colores y tipografías globales del sitio WordPress?",
+                        answers: [
+                            "En Apariencia > Editor, dentro del panel de Estilos globales, que permite cambiar colores y tipografías en todo el sitio desde una sola pantalla.",
+                            "Editando directamente el archivo style.css desde el panel de administración de plugins.",
+                            "En Ajustes > General, en el campo 'Colores y tipografías del sitio'.",
+                            "Únicamente mediante código CSS personalizado en el archivo functions.php del tema."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.2"
+                    },
+                    {
+                        question: "¿Qué son los widgets en WordPress y dónde se ubican típicamente?",
+                        answers: [
+                            "Pequeños bloques de contenido independientes (buscador, entradas recientes, redes sociales, etc.) que se colocan en áreas predefinidas del tema como la barra lateral o el pie de página.",
+                            "Plugins especiales que solo funcionan en la página de inicio del sitio WordPress.",
+                            "Las imágenes en formato miniatura que WordPress genera automáticamente al subir fotos.",
+                            "Los botones de llamada a la acción que se insertan dentro de las entradas del blog."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.2"
+                    }
+                ]
+            },
+            {
+                title: "Módulo 4: Contenido & Admin",
+                questions: [
+                    // Tema 2.3 - todas las 6 preguntas
+                    {
+                        question: "¿Cuál es la diferencia entre una Entrada (Post) y una Página (Page) en WordPress?",
+                        answers: [
+                            "Las entradas son contenido dinámico y cronológico (artículos de blog) con categorías y etiquetas; las páginas son contenido estático (Inicio, Sobre nosotros, Contacto) sin fecha ni categorías.",
+                            "Las páginas solo pueden crearlas los administradores, mientras que las entradas pueden crearlas todos los usuarios.",
+                            "Las entradas usan el editor Gutenberg y las páginas usan únicamente el editor clásico.",
+                            "No existe diferencia técnica; ambos tipos de contenido funcionan de forma idéntica en WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    {
+                        question: "¿Para qué se usan las categorías y etiquetas en WordPress?",
+                        answers: [
+                            "Para organizar y clasificar las entradas del blog, facilitando al usuario encontrar contenido relacionado y mejorando la estructura del sitio para el SEO.",
+                            "Para definir los permisos de acceso de los usuarios a cada sección del panel de administración.",
+                            "Para asignar plantillas de diseño específicas a cada entrada del blog.",
+                            "Para configurar la velocidad de carga de las imágenes según el tipo de contenido."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    {
+                        question: "¿Qué son los permalinks en WordPress y por qué es importante configurarlos correctamente?",
+                        answers: [
+                            "Son las URLs permanentes de páginas y entradas; configurarlos con un formato legible (ej. /nombre-del-articulo) mejora la usabilidad, el SEO y la indexación por motores de búsqueda.",
+                            "Son los enlaces internos automáticos que WordPress inserta en cada entrada del blog.",
+                            "Son las contraseñas cifradas que protegen el acceso a las páginas privadas del sitio.",
+                            "Son los archivos PHP que WordPress usa para conectarse con la base de datos MySQL."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    {
+                        question: "¿Qué es la Biblioteca de medios (Media Library) en WordPress?",
+                        answers: [
+                            "El repositorio central del CMS donde se almacenan y gestionan todos los archivos subidos al sitio (imágenes, videos, documentos PDF, audio), listos para insertarse en páginas y entradas.",
+                            "Una sección del panel de administración para instalar plugins de reproducción de música.",
+                            "El listado de temas multimedia disponibles para descargar desde WordPress.org.",
+                            "Una herramienta externa de edición de imágenes integrada en el editor Gutenberg."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    {
+                        question: "¿Cuál de los siguientes plugins se utiliza comúnmente en WordPress para optimizar el contenido para SEO?",
+                        answers: [
+                            "Yoast SEO, que permite definir la meta descripción, la palabra clave principal y evalúa la legibilidad y optimización de cada página o entrada.",
+                            "WooCommerce, el plugin de comercio electrónico que incluye herramientas de posicionamiento web.",
+                            "Elementor, el constructor de páginas que optimiza automáticamente el código para buscadores.",
+                            "UpdraftPlus, el plugin de copias de seguridad que mejora el posicionamiento del sitio."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    {
+                        question: "¿Para qué sirve el mapa del sitio XML (sitemap) generado por un plugin SEO en WordPress?",
+                        answers: [
+                            "Informar a los motores de búsqueda (Google, Bing) sobre todas las páginas y entradas del sitio, facilitando su indexación y rastreo de forma más eficiente.",
+                            "Mostrar a los usuarios un mapa visual con todas las secciones del sitio en una sola página.",
+                            "Generar automáticamente el menú de navegación principal del sitio WordPress.",
+                            "Crear copias de seguridad automáticas de todas las páginas del sitio en formato XML."
+                        ],
+                        correct: 0,
+                        category: "Tema 2.3"
+                    },
+                    // Tema 3.1 - primeras 2 preguntas
+                    {
+                        question: "¿Cuáles son los cinco roles de usuario predeterminados en WordPress, ordenados de mayor a menor nivel de acceso?",
+                        answers: [
+                            "Administrador, Editor, Autor, Colaborador y Suscriptor.",
+                            "Superusuario, Moderador, Publicador, Lector y Visitante.",
+                            "Root, Admin, Manager, Writer y Guest.",
+                            "CEO, CTO, Editor, Blogger y Usuario."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.1"
+                    },
+                    {
+                        question: "¿Por qué es fundamental mantener WordPress, los temas y los plugins actualizados?",
+                        answers: [
+                            "Para corregir vulnerabilidades de seguridad, mejorar el rendimiento, añadir nuevas funcionalidades y garantizar la compatibilidad entre componentes del sitio.",
+                            "Porque WordPress obliga a actualizar mensualmente o desactiva el sitio automáticamente.",
+                            "Para que Google mejore automáticamente el posicionamiento del sitio en los resultados de búsqueda.",
+                            "Porque las actualizaciones añaden publicidad obligatoria del proveedor del plugin en el sitio."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.1"
+                    }
+                ]
+            },
+            {
+                title: "Módulo 5: Admin & Plantillas",
+                questions: [
+                    // Tema 3.1 - preguntas 3-5
+                    {
+                        question: "¿Qué plugin de WordPress se utiliza ampliamente para realizar copias de seguridad automáticas del sitio?",
+                        answers: [
+                            "UpdraftPlus, que permite programar backups automáticos de archivos y base de datos, guardándolos en servicios como Google Drive, Dropbox o un servidor remoto.",
+                            "Elementor, el constructor de páginas que incluye backups automáticos en su versión Pro.",
+                            "Yoast SEO, que guarda una copia del contenido optimizado para SEO cada vez que se publica.",
+                            "WooCommerce, que incluye un sistema de respaldo integrado para tiendas en línea."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.1"
+                    },
+                    {
+                        question: "¿Qué información contiene el archivo wp-config.php de WordPress?",
+                        answers: [
+                            "Las credenciales de conexión a la base de datos (nombre, usuario, contraseña, host), las claves de seguridad y configuraciones fundamentales del sitio.",
+                            "El listado de todos los plugins instalados y su estado de activación en el sitio.",
+                            "Los estilos CSS globales que definen la apariencia visual del tema activo.",
+                            "El contenido de todas las páginas y entradas publicadas en el sitio WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.1"
+                    },
+                    {
+                        question: "¿Cuál es la función principal de un plugin de seguridad como Wordfence en WordPress?",
+                        answers: [
+                            "Proteger el sitio contra ataques de fuerza bruta, malware e intrusiones mediante un firewall, escaneo de archivos y bloqueo de IPs sospechosas.",
+                            "Mejorar el posicionamiento del sitio en motores de búsqueda mediante análisis de palabras clave.",
+                            "Crear copias de seguridad automáticas y almacenarlas en servicios de almacenamiento en la nube.",
+                            "Optimizar las imágenes del sitio para reducir su peso y mejorar la velocidad de carga."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.1"
+                    },
+                    // Tema 3.2 - todas las 5 preguntas
+                    {
+                        question: "¿Desde dónde se instalan los temas (themes) en WordPress?",
+                        answers: [
+                            "Desde Apariencia > Temas > Añadir nuevo, donde se puede buscar en el repositorio oficial de WordPress.org o subir un archivo .zip de un tema externo.",
+                            "Desde Plugins > Añadir nuevo, ya que los temas son un tipo especial de plugin en WordPress.",
+                            "Desde Ajustes > General, en la sección de apariencia y personalización del sitio.",
+                            "Desde Herramientas > Importar, cargando el tema desde el servidor FTP del hosting."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.2"
+                    },
+                    {
+                        question: "¿Qué es Elementor y para qué se usa en WordPress?",
+                        answers: [
+                            "Un plugin constructor de páginas (page builder) visual con interfaz drag & drop que permite diseñar páginas web completas en WordPress sin escribir código, con plantillas prediseñadas y control pixel a pixel.",
+                            "Un tema premium de WordPress especializado en sitios de portafolios para diseñadores gráficos.",
+                            "Un servicio de hosting especializado en WordPress con instalación automática del CMS.",
+                            "Un plugin de análisis de tráfico web similar a Google Analytics para sitios WordPress."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.2"
+                    },
+                    {
+                        question: "¿Cuál es la principal ventaja de usar un tema hijo (child theme) al personalizar el diseño de un sitio WordPress?",
+                        answers: [
+                            "Las personalizaciones de código (CSS, PHP) se mantienen seguras al actualizar el tema padre, ya que el tema hijo hereda los cambios del padre sin sobrescribir las modificaciones propias.",
+                            "El tema hijo carga el sitio el doble de rápido al dividir el CSS entre dos archivos distintos.",
+                            "El tema hijo permite instalar plugins de pago de forma gratuita en WordPress.",
+                            "El tema hijo elimina la necesidad de contratar hosting ya que funciona localmente."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.2"
+                    },
+                    {
+                        question: "¿Qué es el Full Site Editing (FSE) en WordPress?",
+                        answers: [
+                            "Una funcionalidad de WordPress que permite diseñar y editar todas las partes del sitio (cabecera, pie de página, plantillas de páginas) usando el editor de bloques Gutenberg, sin necesidad de código.",
+                            "Un plan de suscripción premium de WordPress.com que incluye acceso a todos los temas y plugins.",
+                            "Una herramienta externa de diseño que se integra con WordPress mediante una API REST.",
+                            "Un plugin que permite editar el código fuente PHP del tema activo desde el navegador."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.2"
+                    },
+                    {
+                        question: "¿Qué son las plantillas de página (page templates) en un tema de WordPress?",
+                        answers: [
+                            "Diseños predefinidos dentro del tema que se pueden asignar a páginas específicas para mostrarlas con una estructura diferente a la predeterminada (ej. página sin barra lateral, página de ancho completo, landing page).",
+                            "Los archivos de imagen en formato .png que WordPress usa como fondo de las páginas del sitio.",
+                            "Los borradores de páginas que aún no han sido revisados ni publicados en el sitio.",
+                            "Los formularios prediseñados de contacto disponibles en el plugin Contact Form 7."
+                        ],
+                        correct: 0,
+                        category: "Tema 3.2"
+                    }
+                ]
+            }
+        ]
+    };
+
+    // Variables de estado
+    let currentModule = -1;
+    let currentQuestion = 0;
+    let score = 0;
+    let selectedAnswer = null;
+    let answered = false;
+    let attempts = 1;
+    let moduleCompleted = [false, false, false, false, false];
+    let timerInterval = null;
+    let timeLeft = 60;
+
+    // Inicializar
+    function init() {
+        updateMainMenu();
+    }
+
+    // Actualizar menú principal
+    function updateMainMenu() {
+        document.getElementById('mainMenu').style.display = 'block';
+        document.getElementById('quizContainer').style.display = 'none';
+        document.getElementById('resultScreen').classList.remove('active');
+        document.getElementById('finalScreen').classList.remove('active');
+
+        // Habilitar botones según módulos completados
+        for (let i = 1; i < 5; i++) {
+            const btn = document.getElementById(`module${i}Btn`);
+            if (moduleCompleted[i - 1]) {
+                btn.classList.add('completed');
+                btn.disabled = false;
+            } else {
+                btn.disabled = !moduleCompleted[i - 1] && i > 1;
+            }
+        }
+    }
+
+    // Iniciar módulo
+    function startModule(moduleIndex) {
+        currentModule = moduleIndex;
+        currentQuestion = 0;
+        score = 0;
+        selectedAnswer = null;
+        answered = false;
+        attempts = 1;
+
+        document.getElementById('mainMenu').style.display = 'none';
+        document.getElementById('quizContainer').classList.add('active');
+        document.getElementById('resultScreen').classList.remove('active');
+
+        loadQuestion();
+    }
+
+    // Cargar pregunta
+    function loadQuestion() {
+        const module = quizData.modules[currentModule];
+        const question = module.questions[currentQuestion];
+
+        document.getElementById('moduleTitle').textContent = module.title;
+        document.getElementById('questionNumber').textContent = `Pregunta ${currentQuestion + 1}/${module.questions.length}`;
+        document.getElementById('questionCategory').textContent = question.category;
+        document.getElementById('questionText').textContent = question.question;
+        document.getElementById('attemptsDisplay').textContent = `Intento: ${attempts}/3`;
+
+        // Barajar respuestas
+        const answers = question.answers.map((text, index) => ({ text, correct: index === question.correct }));
+        answers.sort(() => Math.random() - 0.5);
+
+        const answersHtml = answers.map((answer, index) => `
+            <button class="answer-btn" onclick="selectAnswer(${index}, ${answers.findIndex(a => a.correct === answer.correct)})" ${answered ? 'disabled' : ''}>
+                ${answer.text}
+            </button>
+        `).join('');
+
+        document.getElementById('answersContainer').innerHTML = answersHtml;
+
+        // Actualizar barra de progreso
+        const progress = ((currentQuestion + 1) / module.questions.length) * 100;
+        document.getElementById('progressBar').style.width = progress + '%';
+
+        // Iniciar timer
+        timeLeft = 60;
+        if (timerInterval) clearInterval(timerInterval);
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+
+        // Habilitar/deshabilitar botón siguiente
+        document.getElementById('nextBtn').disabled = !answered;
+        selectedAnswer = null;
+    }
+
+    // Actualizar timer
+    function updateTimer() {
+        const timerElement = document.getElementById('timer');
+        timerElement.textContent = timeLeft + 's';
+
+        if (timeLeft > 20) {
+            timerElement.classList.remove('warning', 'danger');
+        } else if (timeLeft > 10) {
+            timerElement.classList.add('warning');
+            timerElement.classList.remove('danger');
+        } else {
+            timerElement.classList.add('danger');
+        }
+
+        timeLeft--;
+        if (timeLeft < 0) {
+            // Ir a siguiente pregunta automáticamente
+            nextQuestion();
+        }
+    }
+
+    // Seleccionar respuesta
+    function selectAnswer(index, correctIndex) {
+        if (answered) return;
+
+        answered = true;
+        selectedAnswer = index;
+        const buttons = document.querySelectorAll('.answer-btn');
+
+        buttons[index].classList.add(index === correctIndex ? 'correct' : 'incorrect');
+        if (index === correctIndex) {
+            score++;
+        }
+
+        // Mostrar respuesta correcta
+        buttons[correctIndex].classList.add('correct');
+        buttons.forEach(btn => btn.disabled = true);
+
+        document.getElementById('nextBtn').disabled = false;
+
+        clearInterval(timerInterval);
+    }
+
+    // Siguiente pregunta
+    function nextQuestion() {
+        const module = quizData.modules[currentModule];
+
+        currentQuestion++;
+        if (currentQuestion >= module.questions.length) {
+            showResults();
+        } else {
+            selectedAnswer = null;
+            answered = false;
+            loadQuestion();
+        }
+    }
+
+    // Mostrar resultados
+    function showResults() {
+        clearInterval(timerInterval);
+
+        const module = quizData.modules[currentModule];
+        const totalQuestions = module.questions.length;
+        const percentage = Math.round((score / totalQuestions) * 100);
+        const passed = percentage >= 80;
+
+        document.getElementById('quizContainer').classList.remove('active');
+        document.getElementById('resultScreen').classList.add('active');
+
+        document.getElementById('scoreDisplay').textContent = `${score}/${totalQuestions}`;
+        document.getElementById('scoreDisplay').classList = score >= 6 ? 'score-display pass' : 'score-display fail';
+
+        document.getElementById('resultMessage').textContent = passed ? '¡PASASTE! 🎉' : 'No alcanzaste el 80% requerido ❌';
+        document.getElementById('correctCount').textContent = score;
+        document.getElementById('percentageDisplay').textContent = percentage + '%';
+
+        const resultProgressBar = document.getElementById('resultProgressBar');
+        resultProgressBar.style.width = percentage + '%';
+
+        if (passed) {
+            moduleCompleted[currentModule] = true;
+            document.getElementById('retryBtn').style.display = 'none';
+        } else {
+            let warningHtml = `<div class="attempts-warning">
+                Intento ${attempts} de 3 fallido. Porcentaje: ${percentage}%<br>
+                Necesitas al menos 80% para pasar.`;
+
+            if (attempts >= 3) {
+                warningHtml += '<br><br><div class="game-over">¡GAME OVER! Has agotado tus 3 intentos. Vuelves al menú principal.</div>';
+            }
+            warningHtml += '</div>';
+
+            document.getElementById('attemptWarning').innerHTML = warningHtml;
+        }
+    }
+
+    // Reintentar módulo
+    function retryModule() {
+        if (attempts < 3) {
+            attempts++;
+            startModule(currentModule);
+        } else {
+            backToMenu();
+        }
+    }
+
+    // Volver al menú
+    function backToMenu() {
+        clearInterval(timerInterval);
+
+        // Verificar si todos los módulos fueron completados
+        if (moduleCompleted.every(completed => completed)) {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('quizContainer').classList.remove('active');
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('finalScreen').classList.add('active');
+        } else {
+            updateMainMenu();
+        }
+    }
+
+    // Iniciar
+    init();
+</script>
+
+</body>
+</html>

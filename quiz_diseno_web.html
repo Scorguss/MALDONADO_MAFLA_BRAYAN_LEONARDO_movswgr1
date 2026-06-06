@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Diseño Web con WordPress</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+.screen{display:none;width:100%;max-width:780px}
+.screen.active{display:block}
+
+/* ── cards ── */
+.card{background:#1e293b;border-radius:1.5rem;padding:2.5rem;box-shadow:0 25px 50px rgba(0,0,0,.45)}
+.card-center{text-align:center}
+h1{font-size:2rem;font-weight:800;color:#38bdf8;margin-bottom:.4rem}
+h2{font-size:1.5rem;font-weight:700;margin-bottom:.75rem}
+.sub{color:#94a3b8;margin-bottom:1.5rem}
+
+/* ── buttons ── */
+.btn{display:inline-block;padding:.85rem 2.2rem;border:none;border-radius:.75rem;font-size:1rem;font-weight:700;cursor:pointer;transition:all .18s}
+.btn-blue{background:#38bdf8;color:#0f172a}.btn-blue:hover{background:#0ea5e9;transform:translateY(-2px)}
+.btn-green{background:#22c55e;color:#fff}.btn-green:hover{background:#16a34a;transform:translateY(-2px)}
+.btn-red{background:#ef4444;color:#fff}.btn-red:hover{background:#dc2626;transform:translateY(-2px)}
+
+/* ── rules box ── */
+.rules{background:#0f172a;border-radius:1rem;padding:1.25rem 1.5rem;text-align:left;margin-bottom:2rem}
+.rules h3{color:#f59e0b;margin-bottom:.75rem}
+.rules li{color:#cbd5e1;margin-left:1.2rem;margin-bottom:.45rem;line-height:1.55}
+
+/* ── attempt dots ── */
+.dots{display:flex;justify-content:center;gap:.5rem;margin:1rem 0}
+.dot{width:15px;height:15px;border-radius:50%;background:#f59e0b}
+.dot.used{background:#334155}
+
+/* ── module progress bar ── */
+.mod-track{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin:1.25rem 0}
+.mod-seg{height:8px;border-radius:999px;background:#334155}
+.mod-seg.done{background:#22c55e}
+.mod-seg.cur{background:#38bdf8}
+
+/* ── quiz header ── */
+.quiz-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem}
+.q-count{color:#94a3b8;font-size:.875rem;white-space:nowrap}
+.prog-bar{flex:1;height:8px;background:#334155;border-radius:999px;overflow:hidden}
+.prog-fill{height:100%;background:#38bdf8;border-radius:999px;transition:width .4s}
+
+/* ── timer ring ── */
+.ring{position:relative;width:54px;height:54px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring-bg{stroke:#334155}
+.ring-fg{stroke:#38bdf8;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:.85rem}
+
+/* ── question card ── */
+.q-card{background:#1e293b;border-radius:1.25rem;padding:1.75rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:1.05rem;line-height:1.65;color:#f1f5f9}
+.q-card p{margin:0}
+
+/* ── options ── */
+.options{display:grid;gap:.65rem}
+.opt{background:#1e293b;border:2px solid #334155;border-radius:.9rem;padding:.9rem 1.1rem;text-align:left;color:#cbd5e1;font-size:.93rem;line-height:1.5;cursor:pointer;transition:all .15s;display:flex;align-items:flex-start;gap:.7rem}
+.opt:hover:not(:disabled){border-color:#38bdf8;background:#0f2744;color:#f1f5f9}
+.opt-lbl{font-weight:800;font-size:.78rem;min-width:22px;height:22px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.opt.correct{border-color:#22c55e;background:#052e16;color:#86efac}
+.opt.correct .opt-lbl{background:#22c55e;color:#052e16}
+.opt.wrong{border-color:#ef4444;background:#2d0000;color:#fca5a5}
+.opt.wrong .opt-lbl{background:#ef4444;color:#fff}
+.opt:disabled{cursor:default}
+
+/* ── result ── */
+.big-icon{font-size:3.5rem;margin-bottom:.75rem}
+.score-num{font-size:3rem;font-weight:900;margin:.75rem 0}
+.pass{color:#22c55e}.fail{color:#ef4444}
+
+/* ── badge ── */
+.badge{display:inline-block;background:#38bdf8;color:#0f172a;font-weight:800;font-size:.8rem;padding:.3rem 1rem;border-radius:999px;margin-bottom:1rem;text-transform:uppercase;letter-spacing:.05em}
+
+/* ── complete ── */
+.complete-wrap{background:linear-gradient(135deg,#1e293b 0%,#0f2744 100%);border:2px solid #38bdf8;box-shadow:0 25px 50px rgba(56,189,248,.15)}
+.final-box{background:#0f172a;border-radius:1rem;padding:1.25rem;margin:1.25rem 0}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="s-welcome" class="screen active">
+  <div class="card card-center">
+    <h1>🎓 Diseño Web con WordPress</h1>
+    <p class="sub">Quiz interactivo &middot; 5 módulos &middot; 8 preguntas c/u</p>
+    <div class="rules">
+      <h3>📋 Reglas del juego</h3>
+      <ul>
+        <li>⏱️ <strong>30 segundos</strong> por pregunta — ¡apresúrate!</li>
+        <li>✅ Necesitas <strong>80 % o más</strong> (mínimo 7 de 8) para avanzar</li>
+        <li>🔄 Tienes <strong>3 intentos</strong> por módulo</li>
+        <li>💀 Si agots los 3 intentos, vuelves al Módulo 1 desde cero</li>
+        <li>🔀 Las respuestas se barajan en cada intento</li>
+      </ul>
+    </div>
+    <button class="btn btn-blue" onclick="startGame()">¡Comenzar!</button>
+  </div>
+</div>
+
+<!-- MODULE INTRO -->
+<div id="s-module" class="screen">
+  <div class="card card-center">
+    <div class="badge" id="mod-badge"></div>
+    <h2 id="mod-title"></h2>
+    <p class="sub" id="mod-desc"></p>
+    <div class="dots" id="mod-dots"></div>
+    <p id="mod-attempt-lbl" style="color:#94a3b8;font-size:.875rem;margin-bottom:1rem"></p>
+    <div class="mod-track" id="mod-track"></div>
+    <button class="btn btn-blue" onclick="startModule()">Iniciar módulo</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="s-quiz" class="screen">
+  <div class="quiz-header">
+    <span class="q-count" id="q-count">1 / 8</span>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="ring">
+      <svg width="54" height="54" viewBox="0 0 54 54">
+        <circle class="ring-bg" cx="27" cy="27" r="22"/>
+        <circle class="ring-fg" id="ring-fg" cx="27" cy="27" r="22"
+          stroke-dasharray="138.2" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-num" id="ring-num">30</div>
+    </div>
+  </div>
+  <div class="q-card" id="q-text"></div>
+  <div class="options" id="options"></div>
+</div>
+
+<!-- MODULE RESULT -->
+<div id="s-result" class="screen">
+  <div class="card card-center">
+    <div class="big-icon" id="res-icon"></div>
+    <h2 id="res-title"></h2>
+    <div class="score-num" id="res-score"></div>
+    <p id="res-msg" style="color:#94a3b8;margin-bottom:1rem"></p>
+    <div class="dots" id="res-dots"></div>
+    <div style="margin-top:1.5rem">
+      <button class="btn" id="res-btn" onclick="handleResult()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="s-gameover" class="screen">
+  <div class="card card-center">
+    <div class="big-icon">💀</div>
+    <h2 style="color:#ef4444">¡Sin más intentos!</h2>
+    <p style="color:#94a3b8;margin-bottom:.4rem">Agotaste los 3 intentos en el</p>
+    <p id="go-mod" style="color:#f87171;font-weight:700;font-size:1.15rem;margin-bottom:1.25rem"></p>
+    <p style="color:#94a3b8;margin-bottom:2rem">Deberás comenzar desde el Módulo 1.</p>
+    <button class="btn btn-blue" onclick="resetGame()">Volver al inicio</button>
+  </div>
+</div>
+
+<!-- COMPLETE -->
+<div id="s-complete" class="screen">
+  <div class="card card-center complete-wrap">
+    <div class="big-icon">🏆</div>
+    <h2 style="color:#38bdf8">¡Felicitaciones!</h2>
+    <p class="sub">Completaste los 5 módulos de<br><strong style="color:#38bdf8">Diseño Web con WordPress</strong></p>
+    <div class="final-box">
+      <p style="color:#94a3b8;font-size:.875rem;margin-bottom:.4rem">Puntuación final</p>
+      <p id="final-score" style="font-size:2rem;font-weight:900;color:#22c55e"></p>
+    </div>
+    <button class="btn btn-blue" onclick="resetGame()">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+// ── QUESTIONS ───────────────────────────────────────────────────────────────
+// answers[0] is ALWAYS correct; shuffled at display time
+const Q = [
+  // MODULE 1 — WordPress & CMS (1.1 ×7 + 1.2 Q1)
+  {q:"¿Cuál de las siguientes afirmaciones describe mejor a <strong>WordPress</strong> como CMS?",a:["Es el sistema de gestión de contenidos (CMS) de código abierto más utilizado en el mundo, que permite crear y administrar sitios web sin necesidad de programar.","Es un lenguaje de programación especializado para crear páginas web dinámicas.","Es un servicio de hosting web que incluye dominio y alojamiento gratuito.","Es una herramienta de diseño gráfico para crear mockups de sitios web."]},
+  {q:"¿Cuál es la diferencia principal entre <strong>WordPress.com</strong> y <strong>WordPress.org</strong>?",a:["WordPress.org es la versión auto-alojada (self-hosted) con control total, mientras que WordPress.com es un servicio administrado con limitaciones en temas y plugins.","WordPress.org es de pago y WordPress.com es completamente gratuito con todas las funciones.","WordPress.com es para sitios empresariales y WordPress.org solo para blogs personales.","No existe diferencia; ambos son exactamente el mismo producto con distinto nombre."]},
+  {q:"¿Qué es el editor <strong>Gutenberg</strong> en WordPress?",a:["El editor de bloques nativo de WordPress que permite construir páginas y entradas añadiendo, reorganizando y configurando bloques de contenido (texto, imagen, botón, etc.) visualmente.","Un plugin de seguridad que protege WordPress contra ataques de fuerza bruta.","Un tema premium de WordPress orientado a sitios de noticias y medios digitales.","Un servicio externo de hosting optimizado exclusivamente para WordPress."]},
+  {q:"¿Qué son los <strong>plugins</strong> en WordPress y para qué sirven?",a:["Son extensiones de software que añaden funcionalidades específicas a WordPress (formularios, SEO, seguridad, e-commerce, etc.) sin necesidad de modificar el código principal.","Son los archivos de imagen y video que se suben a la biblioteca multimedia de WordPress.","Son las plantillas de diseño que controlan la apariencia visual del sitio web.","Son los roles de usuario que determinan quién puede publicar contenido en el sitio."]},
+  {q:"¿Cómo se garantiza principalmente el <strong>diseño responsivo</strong> en un sitio WordPress?",a:["Eligiendo un tema (theme) diseñado con CSS responsivo, de modo que el sitio se adapte automáticamente a móvil, tablet y escritorio.","Instalando un plugin llamado «Responsive» disponible en el repositorio oficial de WordPress.","Creando versiones distintas del sitio para cada tipo de dispositivo desde el panel de administración.","Activando la opción «Vista móvil» en el menú Configuración &gt; General de WordPress."]},
+  {q:"¿Cómo se accede al <strong>panel de administración (wp-admin)</strong> de un sitio WordPress?",a:["Ingresando a <strong>tusitio.com/wp-admin</strong> en el navegador e iniciando sesión con usuario y contraseña de administrador.","Conectándose al servidor FTP y ejecutando el archivo admin.exe.","Enviando una solicitud de acceso por email al equipo de soporte de WordPress.org.","Accediendo a la base de datos MySQL y ejecutando el comando GRANT ADMIN."]},
+  {q:"¿Cuál de las siguientes afirmaciones sobre el uso global de <strong>WordPress</strong> es correcta?",a:["WordPress impulsa aproximadamente el 40 % de todos los sitios web de internet, siendo el CMS más utilizado a nivel mundial.","WordPress es el tercer CMS más usado, superado por Joomla y Drupal en número de instalaciones.","WordPress solo se usa para blogs personales y no es adecuado para sitios empresariales.","WordPress fue desarrollado por Google como parte de su suite de herramientas web."]},
+  {q:"¿Qué es el <strong>Personalizador (Customizer)</strong> de WordPress?",a:["Una herramienta integrada en WordPress que permite modificar el diseño visual del sitio (colores, tipografía, logotipo, menús) con una vista previa en tiempo real antes de publicar los cambios.","Un plugin de terceros que permite instalar temas de pago en WordPress de forma gratuita.","El archivo de configuración principal de WordPress donde se guardan las credenciales de la base de datos.","Una sección del panel de administración para gestionar los pedidos de una tienda WooCommerce."]},
+  // MODULE 2 — UX & Objetivos (1.2 Q2-Q6 + 2.1 Q1-Q3)
+  {q:"¿Cómo se aplica el <strong>diseño de experiencia de usuario (UX)</strong> al crear un sitio en WordPress?",a:["Definiendo una navegación clara, tiempos de carga rápidos, contenido bien estructurado y llamadas a la acción visibles, para que el visitante encuentre lo que busca sin esfuerzo.","Instalando el mayor número posible de plugins para ofrecer muchas funcionalidades al usuario.","Usando el tema con más estrellas en el repositorio oficial de WordPress.org.","Publicando el mayor número de entradas de blog posible para aumentar el contenido del sitio."]},
+  {q:"¿Qué <strong>constructor de páginas (page builder)</strong> de WordPress es ampliamente utilizado para diseñar con enfoque en UX sin escribir código?",a:["Elementor, un plugin que ofrece diseño visual drag &amp; drop, con plantillas y control preciso sobre la experiencia del usuario.","phpMyAdmin, utilizado para gestionar la base de datos del sitio WordPress.","WooCommerce, el plugin oficial de comercio electrónico para WordPress.","Akismet, el plugin de filtro de spam de comentarios de WordPress."]},
+  {q:"¿Para qué sirve crear un <strong>wireframe</strong> antes de empezar a construir un sitio en WordPress?",a:["Para definir la estructura, distribución de secciones y flujo de navegación del sitio antes de instalar el tema o diseñar visualmente, ahorrando tiempo y cambios costosos.","Para generar automáticamente el código PHP que WordPress usará como plantilla del sitio.","Para configurar la base de datos MySQL antes de instalar WordPress en el servidor.","Para activar la caché del sitio y mejorar la velocidad de carga en WordPress."]},
+  {q:"En el contexto de WordPress, ¿cuál es la diferencia entre el <strong>diseño web</strong> (visual) y el <strong>UX design</strong>?",a:["El diseño web se enfoca en la apariencia del tema (colores, tipografías, imágenes), mientras que el UX design se centra en que el usuario pueda navegar, encontrar información y cumplir objetivos fácilmente.","El UX design solo aplica a aplicaciones móviles nativas, no a sitios WordPress.","El diseño web requiere conocimientos de PHP, mientras que el UX design requiere solo diseño gráfico.","Ambos términos son equivalentes cuando se trabaja con WordPress."]},
+  {q:"¿Cuál de las siguientes prácticas corresponde a una <strong>prueba de usabilidad</strong> en un sitio WordPress?",a:["Pedir a usuarios reales que realicen tareas en el sitio (buscar un producto, completar un formulario) y observar si encuentran dificultades de navegación o comprensión.","Ejecutar el escáner de malware del plugin Wordfence para detectar vulnerabilidades de seguridad.","Verificar que todos los plugins instalados son compatibles con la versión actual de WordPress.","Comprobar que la base de datos MySQL no contiene tablas duplicadas o corruptas."]},
+  {q:"¿Cuál es el <strong>primer paso</strong> recomendado antes de instalar WordPress y elegir un tema?",a:["Definir el objetivo del sitio, el público al que va dirigido y el tipo de contenido que se publicará (blog, tienda, portafolio, corporativo, etc.).","Instalar todos los plugins disponibles en el repositorio de WordPress.org.","Comprar el tema más vendido en ThemeForest sin revisar si se adapta al proyecto.","Configurar inmediatamente el plugin de SEO Yoast antes de crear cualquier página."]},
+  {q:"Si el objetivo del sitio WordPress es <strong>vender productos en línea</strong>, ¿qué plugin es indispensable instalar?",a:["WooCommerce, el plugin oficial de comercio electrónico para WordPress que añade catálogo, carrito, pagos y gestión de pedidos.","Akismet Anti-Spam, que filtra los comentarios de spam en el blog del sitio.","Yoast SEO, el plugin de optimización para motores de búsqueda.","Wordfence Security, el plugin de seguridad y firewall para WordPress."]},
+  {q:"¿Cómo se configura una <strong>página estática como portada (página de inicio)</strong> en WordPress?",a:["Desde <strong>Ajustes &gt; Lectura</strong>, seleccionando «Una página estática» y eligiendo la página creada previamente como portada.","Editando directamente el archivo index.php del tema activo desde el editor de archivos del CMS.","Instalando un plugin llamado «Static Home Page» desde el repositorio de WordPress.org.","Renombrando la página deseada como «index» desde la sección de páginas del panel de administración."]},
+  // MODULE 3 — Diseño & Elementos (2.1 Q4-Q5 + 2.2 ×6)
+  {q:"¿Qué es una <strong>landing page</strong> en WordPress y cuál es su objetivo principal?",a:["Una página diseñada con un único objetivo de conversión (suscripción, descarga, compra), sin menú de navegación que distraiga al visitante.","La página de inicio del panel de administración (wp-admin) donde se muestran las estadísticas del sitio.","La primera página que WordPress crea automáticamente al instalar el CMS.","Una página de error 404 personalizada que aparece cuando el usuario accede a una URL incorrecta."]},
+  {q:"¿Desde dónde se crean y gestionan los <strong>menús de navegación</strong> en WordPress?",a:["Desde <strong>Apariencia &gt; Menús</strong> en el panel de administración, donde se pueden añadir páginas, entradas, categorías y enlaces personalizados a los menús del sitio.","Desde <strong>Ajustes &gt; Permalinks</strong>, donde se define la estructura de las URLs de navegación.","Desde <strong>Herramientas &gt; Importar</strong>, cargando un archivo XML con la estructura del menú.","Desde <strong>Usuarios &gt; Tu Perfil</strong>, en la sección de preferencias de navegación."]},
+  {q:"¿Qué <strong>elementos de diseño</strong> controla el tema (theme) activo en WordPress?",a:["La apariencia visual completa del sitio: disposición del layout, colores, tipografías, cabecera, pie de página y estilos de los elementos.","La seguridad del sitio, el rendimiento del servidor y las copias de seguridad automáticas.","El contenido de las entradas, páginas y la gestión de usuarios del sitio.","La configuración del servidor web, PHP y la base de datos MySQL."]},
+  {q:"¿Para qué se utiliza un <strong>tema hijo (child theme)</strong> en WordPress?",a:["Para personalizar el diseño de un tema sin modificar sus archivos originales, de forma que las actualizaciones del tema padre no borren los cambios realizados.","Para crear una segunda versión del sitio con diferente idioma y contenido distinto al original.","Para reducir el peso del sitio eliminando los estilos CSS que no se usan en el tema padre.","Para instalar dos temas de forma simultánea y alternar entre ellos según el tipo de usuario."]},
+  {q:"En temas compatibles con el <strong>Full Site Editing (FSE)</strong>, ¿dónde se configuran los colores y tipografías globales del sitio?",a:["En <strong>Apariencia &gt; Editor</strong>, dentro del panel de <strong>Estilos globales</strong>, que permite cambiar colores y tipografías en todo el sitio desde una sola pantalla.","Editando directamente el archivo style.css desde el panel de administración de plugins.","En <strong>Ajustes &gt; General</strong>, en el campo «Colores y tipografías del sitio».","Únicamente mediante código CSS personalizado en el archivo functions.php del tema."]},
+  {q:"¿Qué son los <strong>widgets</strong> en WordPress y dónde se ubican típicamente?",a:["Pequeños bloques de contenido independientes (buscador, entradas recientes, redes sociales, etc.) que se colocan en áreas predefinidas del tema como la barra lateral o el pie de página.","Plugins especiales que solo funcionan en la página de inicio del sitio WordPress.","Las imágenes en formato miniatura que WordPress genera automáticamente al subir fotos.","Los botones de llamada a la acción que se insertan dentro de las entradas del blog."]},
+  {q:"¿Qué es un <strong>bloque</strong> en el editor Gutenberg de WordPress?",a:["Una unidad de contenido independiente (párrafo, imagen, galería, botón, video, columnas, etc.) que se puede añadir, mover y configurar individualmente para construir el diseño de la página.","Una sección del código PHP del tema que controla cómo se muestran las entradas del blog.","Un plugin que reemplaza al editor clásico TinyMCE en versiones antiguas de WordPress.","Un tipo de usuario con permisos restringidos para editar solo ciertas páginas del sitio."]},
+  {q:"¿Cómo se aplica el principio de <strong>jerarquía visual</strong> al diseñar una página con el editor Gutenberg?",a:["Usando bloques de encabezado (H1, H2, H3) con tamaños decrecientes, destacando el contenido más importante con mayor tamaño, contraste de color o posición prominente en la página.","Instalando todos los bloques disponibles en la biblioteca de Gutenberg para tener más opciones.","Publicando el mismo contenido en todas las páginas del sitio para mantener coherencia visual.","Activando el modo de texto (HTML) en Gutenberg para tener control total del diseño."]},
+  // MODULE 4 — Contenido & Admin (2.3 ×6 + 3.1 Q1-Q2)
+  {q:"¿Cuál es la diferencia entre una <strong>Entrada (Post)</strong> y una <strong>Página (Page)</strong> en WordPress?",a:["Las entradas son contenido dinámico y cronológico (artículos de blog) con categorías y etiquetas; las páginas son contenido estático (Inicio, Sobre nosotros, Contacto) sin fecha ni categorías.","Las páginas solo pueden crearlas los administradores, mientras que las entradas pueden crearlas todos los usuarios.","Las entradas usan el editor Gutenberg y las páginas usan únicamente el editor clásico.","No existe diferencia técnica; ambos tipos de contenido funcionan de forma idéntica en WordPress."]},
+  {q:"¿Para qué se usan las <strong>categorías y etiquetas</strong> en WordPress?",a:["Para organizar y clasificar las entradas del blog, facilitando al usuario encontrar contenido relacionado y mejorando la estructura del sitio para el SEO.","Para definir los permisos de acceso de los usuarios a cada sección del panel de administración.","Para asignar plantillas de diseño específicas a cada entrada del blog.","Para configurar la velocidad de carga de las imágenes según el tipo de contenido."]},
+  {q:"¿Qué son los <strong>permalinks</strong> en WordPress y por qué es importante configurarlos correctamente?",a:["Son las URLs permanentes de páginas y entradas; configurarlos con un formato legible (ej. /nombre-del-articulo) mejora la usabilidad, el SEO y la indexación por motores de búsqueda.","Son los enlaces internos automáticos que WordPress inserta en cada entrada del blog.","Son las contraseñas cifradas que protegen el acceso a las páginas privadas del sitio.","Son los archivos PHP que WordPress usa para conectarse con la base de datos MySQL."]},
+  {q:"¿Qué es la <strong>Biblioteca de medios (Media Library)</strong> en WordPress?",a:["El repositorio central del CMS donde se almacenan y gestionan todos los archivos subidos al sitio (imágenes, videos, documentos PDF, audio), listos para insertarse en páginas y entradas.","Una sección del panel de administración para instalar plugins de reproducción de música.","El listado de temas multimedia disponibles para descargar desde WordPress.org.","Una herramienta externa de edición de imágenes integrada en el editor Gutenberg."]},
+  {q:"¿Cuál de los siguientes plugins se utiliza comúnmente en WordPress para <strong>optimizar el contenido para SEO</strong>?",a:["Yoast SEO, que permite definir la meta descripción, la palabra clave principal y evalúa la legibilidad y optimización de cada página o entrada.","WooCommerce, el plugin de comercio electrónico que incluye herramientas de posicionamiento web.","Elementor, el constructor de páginas que optimiza automáticamente el código para buscadores.","UpdraftPlus, el plugin de copias de seguridad que mejora el posicionamiento del sitio."]},
+  {q:"¿Para qué sirve el <strong>mapa del sitio XML (sitemap)</strong> generado por un plugin SEO en WordPress?",a:["Informar a los motores de búsqueda (Google, Bing) sobre todas las páginas y entradas del sitio, facilitando su indexación y rastreo de forma más eficiente.","Mostrar a los usuarios un mapa visual con todas las secciones del sitio en una sola página.","Generar automáticamente el menú de navegación principal del sitio WordPress.","Crear copias de seguridad automáticas de todas las páginas del sitio en formato XML."]},
+  {q:"¿Cuáles son los <strong>cinco roles de usuario</strong> predeterminados en WordPress, ordenados de mayor a menor nivel de acceso?",a:["Administrador, Editor, Autor, Colaborador y Suscriptor.","Superusuario, Moderador, Publicador, Lector y Visitante.","Root, Admin, Manager, Writer y Guest.","CEO, CTO, Editor, Blogger y Usuario."]},
+  {q:"¿Por qué es fundamental mantener WordPress, los <strong>temas y los plugins actualizados</strong>?",a:["Para corregir vulnerabilidades de seguridad, mejorar el rendimiento, añadir nuevas funcionalidades y garantizar la compatibilidad entre componentes del sitio.","Porque WordPress obliga a actualizar mensualmente o desactiva el sitio automáticamente.","Para que Google mejore automáticamente el posicionamiento del sitio en los resultados de búsqueda.","Porque las actualizaciones añaden publicidad obligatoria del proveedor del plugin en el sitio."]},
+  // MODULE 5 — Admin & Plantillas (3.1 Q3-Q5 + 3.2 ×5)
+  {q:"¿Qué plugin de WordPress se utiliza ampliamente para realizar <strong>copias de seguridad automáticas</strong> del sitio?",a:["UpdraftPlus, que permite programar backups automáticos de archivos y base de datos, guardándolos en servicios como Google Drive, Dropbox o un servidor remoto.","Elementor, el constructor de páginas que incluye backups automáticos en su versión Pro.","Yoast SEO, que guarda una copia del contenido optimizado para SEO cada vez que se publica.","WooCommerce, que incluye un sistema de respaldo integrado para tiendas en línea."]},
+  {q:"¿Qué información contiene el archivo <strong>wp-config.php</strong> de WordPress?",a:["Las credenciales de conexión a la base de datos (nombre, usuario, contraseña, host), las claves de seguridad y configuraciones fundamentales del sitio.","El listado de todos los plugins instalados y su estado de activación en el sitio.","Los estilos CSS globales que definen la apariencia visual del tema activo.","El contenido de todas las páginas y entradas publicadas en el sitio WordPress."]},
+  {q:"¿Cuál es la función principal de un <strong>plugin de seguridad</strong> como Wordfence en WordPress?",a:["Proteger el sitio contra ataques de fuerza bruta, malware e intrusiones mediante un firewall, escaneo de archivos y bloqueo de IPs sospechosas.","Mejorar el posicionamiento del sitio en motores de búsqueda mediante análisis de palabras clave.","Crear copias de seguridad automáticas y almacenarlas en servicios de almacenamiento en la nube.","Optimizar las imágenes del sitio para reducir su peso y mejorar la velocidad de carga."]},
+  {q:"¿Desde dónde se instalan los <strong>temas (themes)</strong> en WordPress?",a:["Desde <strong>Apariencia &gt; Temas &gt; Añadir nuevo</strong>, donde se puede buscar en el repositorio oficial de WordPress.org o subir un archivo .zip de un tema externo.","Desde <strong>Plugins &gt; Añadir nuevo</strong>, ya que los temas son un tipo especial de plugin en WordPress.","Desde <strong>Ajustes &gt; General</strong>, en la sección de apariencia y personalización del sitio.","Desde <strong>Herramientas &gt; Importar</strong>, cargando el tema desde el servidor FTP del hosting."]},
+  {q:"¿Qué es <strong>Elementor</strong> y para qué se usa en WordPress?",a:["Un plugin constructor de páginas (page builder) visual con interfaz drag &amp; drop que permite diseñar páginas web completas en WordPress sin escribir código, con plantillas prediseñadas y control pixel a pixel.","Un tema premium de WordPress especializado en sitios de portafolios para diseñadores gráficos.","Un servicio de hosting especializado en WordPress con instalación automática del CMS.","Un plugin de análisis de tráfico web similar a Google Analytics para sitios WordPress."]},
+  {q:"¿Cuál es la principal ventaja de usar un <strong>tema hijo (child theme)</strong> al personalizar el diseño de un sitio WordPress?",a:["Las personalizaciones de código (CSS, PHP) se mantienen seguras al actualizar el tema padre, ya que el tema hijo hereda los cambios del padre sin sobrescribir las modificaciones propias.","El tema hijo carga el sitio el doble de rápido al dividir el CSS entre dos archivos distintos.","El tema hijo permite instalar plugins de pago de forma gratuita en WordPress.","El tema hijo elimina la necesidad de contratar hosting ya que funciona localmente."]},
+  {q:"¿Qué es el <strong>Full Site Editing (FSE)</strong> en WordPress?",a:["Una funcionalidad de WordPress que permite diseñar y editar todas las partes del sitio (cabecera, pie de página, plantillas de páginas) usando el editor de bloques Gutenberg, sin necesidad de código.","Un plan de suscripción premium de WordPress.com que incluye acceso a todos los temas y plugins.","Una herramienta externa de diseño que se integra con WordPress mediante una API REST.","Un plugin que permite editar el código fuente PHP del tema activo desde el navegador."]},
+  {q:"¿Qué son las <strong>plantillas de página (page templates)</strong> en un tema de WordPress?",a:["Diseños predefinidos dentro del tema que se pueden asignar a páginas específicas para mostrarlas con una estructura diferente a la predeterminada (ej. página sin barra lateral, página de ancho completo, landing page).","Los archivos de imagen en formato .png que WordPress usa como fondo de las páginas del sitio.","Los borradores de páginas que aún no han sido revisados ni publicados en el sitio.","Los formularios prediseñados de contacto disponibles en el plugin Contact Form 7."]}
+];
+
+const MOD_META = [
+  {name:"WordPress & CMS",      desc:"Introducción a WordPress, Gutenberg, plugins, diseño responsivo y wp-admin."},
+  {name:"UX & Objetivos",        desc:"Personalizador, UX, wireframes, page builders y objetivos del sitio."},
+  {name:"Diseño & Elementos",    desc:"Landing pages, navegación, temas, child themes, widgets y jerarquía visual."},
+  {name:"Contenido & Admin",     desc:"Entradas, páginas, SEO, sitemaps, roles de usuario y actualizaciones."},
+  {name:"Admin & Plantillas",    desc:"Backups, seguridad, Elementor, FSE, child themes y plantillas de página."},
+];
+
+const PER_MOD = 8, PASS = 0.8, MAX_ATT = 3, TIME = 30;
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let S = {};
+
+function initState(){
+  S = {
+    mod: 0, qi: 0,
+    att: [MAX_ATT,MAX_ATT,MAX_ATT,MAX_ATT,MAX_ATT],
+    modScores: [],
+    score: 0,
+    shuffled: [], corrIdx: 0,
+    answered: false,
+    timer: null, tLeft: TIME,
+    action: ''
+  };
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById('s-'+id).classList.add('active'); }
+
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function makeDots(el, total, used){
+  el.innerHTML='';
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i<used?' used':'');
+    el.appendChild(d);
+  }
+}
+
+function makeTrack(activeIdx){
+  const el=document.getElementById('mod-track');
+  el.innerHTML='';
+  for(let i=0;i<5;i++){
+    const d=document.createElement('div');
+    d.className='mod-seg'+(i<activeIdx?' done':i===activeIdx?' cur':'');
+    el.appendChild(d);
+  }
+}
+
+// ── FLOW ─────────────────────────────────────────────────────────────────────
+function startGame(){ initState(); showModIntro(); }
+function resetGame(){ show('welcome'); }
+
+function showModIntro(){
+  const m=S.mod, meta=MOD_META[m], used=MAX_ATT-S.att[m];
+  document.getElementById('mod-badge').textContent=`Módulo ${m+1} de 5`;
+  document.getElementById('mod-title').textContent=meta.name;
+  document.getElementById('mod-desc').textContent=meta.desc;
+  document.getElementById('mod-attempt-lbl').textContent=
+    used===0 ? '¡Primer intento! — buena suerte' : `Intento ${used+1} de ${MAX_ATT}`;
+  makeDots(document.getElementById('mod-dots'), MAX_ATT, used);
+  makeTrack(m);
+  show('module');
+}
+
+function startModule(){
+  S.qi=0; S.score=0;
+  show('quiz');
+  showQ();
+}
+
+function showQ(){
+  const q=Q[S.mod*PER_MOD+S.qi];
+  const correct=q.a[0];
+  S.shuffled=shuffle(q.a);
+  S.corrIdx=S.shuffled.indexOf(correct);
+  S.answered=false;
+
+  document.getElementById('q-count').textContent=`${S.qi+1} / ${PER_MOD}`;
+  document.getElementById('prog-fill').style.width=`${(S.qi/PER_MOD)*100}%`;
+  document.getElementById('q-text').innerHTML=q.q;
+
+  const labels=['A','B','C','D'];
+  const grid=document.getElementById('options');
+  grid.innerHTML='';
+  S.shuffled.forEach((ans,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.onclick=()=>pick(i);
+    btn.innerHTML=`<span class="opt-lbl">${labels[i]}</span><span>${ans}</span>`;
+    grid.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(S.timer);
+  S.tLeft=TIME;
+  updateTimer(TIME);
+  S.timer=setInterval(()=>{
+    S.tLeft--;
+    updateTimer(S.tLeft);
+    if(S.tLeft<=0){ clearInterval(S.timer); if(!S.answered) pick(-1); }
+  },1000);
+}
+
+function updateTimer(t){
+  const circ=document.getElementById('ring-fg');
+  const num=document.getElementById('ring-num');
+  const C=138.2;
+  circ.style.strokeDashoffset=C*(1-t/TIME);
+  const color=t<=10?'#ef4444':t<=15?'#f59e0b':'#38bdf8';
+  circ.style.stroke=color;
+  num.style.color=t<=10?'#ef4444':t<=15?'#f59e0b':'#e2e8f0';
+  num.textContent=t;
+}
+
+function pick(idx){
+  if(S.answered) return;
+  S.answered=true;
+  clearInterval(S.timer);
+
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+
+  const ok=idx===S.corrIdx;
+  if(ok) S.score++;
+  if(idx>=0) btns[idx].classList.add(ok?'correct':'wrong');
+  if(!ok)    btns[S.corrIdx].classList.add('correct');
+
+  setTimeout(()=>{
+    S.qi++;
+    if(S.qi<PER_MOD) showQ(); else showResult();
+  }, 1300);
+}
+
+function showResult(){
+  const m=S.mod, sc=S.score, tot=PER_MOD;
+  const passed=sc/tot>=PASS;
+  S.att[m]--;
+  const left=S.att[m];
+
+  document.getElementById('res-icon').textContent=passed?'🎉':left<=0?'💀':'😓';
+  document.getElementById('res-title').textContent=passed?'¡Módulo superado!':'No llegaste al 80 %';
+  const sEl=document.getElementById('res-score');
+  sEl.textContent=`${sc} / ${tot}`;
+  sEl.className='score-num '+(passed?'pass':'fail');
+  makeDots(document.getElementById('res-dots'), MAX_ATT, MAX_ATT-left);
+
+  const btn=document.getElementById('res-btn');
+
+  if(passed){
+    S.modScores.push(sc);
+    document.getElementById('res-msg').textContent=`${Math.round(sc/tot*100)} % de aciertos. ¡Bien hecho!`;
+    btn.textContent=m===4?'🏆 Ver resultados finales':'Siguiente módulo →';
+    btn.className='btn btn-green';
+    S.action='next';
+  } else if(left<=0){
+    document.getElementById('res-msg').textContent=`Solo ${sc}/${tot} — agotaste todos los intentos.`;
+    btn.textContent='💀 Continuar';
+    btn.className='btn btn-red';
+    S.action='gameover';
+  } else {
+    document.getElementById('res-msg').textContent=`Solo ${sc}/${tot}. Te quedan ${left} intento${left>1?'s':''}.`;
+    btn.textContent='🔄 Reintentar módulo';
+    btn.className='btn btn-red';
+    S.action='retry';
+  }
+  show('result');
+}
+
+function handleResult(){
+  if(S.action==='next'){
+    S.mod++;
+    if(S.mod>=5) showComplete(); else showModIntro();
+  } else if(S.action==='retry'){
+    showModIntro();
+  } else {
+    document.getElementById('go-mod').textContent=`Módulo ${S.mod+1}: ${MOD_META[S.mod].name}`;
+    show('gameover');
+  }
+}
+
+function showComplete(){
+  const total=S.modScores.reduce((a,b)=>a+b,0);
+  const max=S.modScores.length*PER_MOD;
+  document.getElementById('final-score').textContent=
+    `${total} / ${max}  (${Math.round(total/max*100)} %)`;
+  show('complete');
+}
+</script>
+</body>
+</html>

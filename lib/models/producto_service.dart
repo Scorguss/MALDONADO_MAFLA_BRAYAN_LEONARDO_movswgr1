@@ -5,6 +5,7 @@
 /// 
 /// Para propósitos educativos, usamos un patrón simple de notificadores.
 /// En producción, usarían Provider, Riverpod o BLoC Pattern.
+library;
 
 import 'package:flutter/foundation.dart';
 import 'producto.dart';

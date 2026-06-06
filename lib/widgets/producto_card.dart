@@ -13,6 +13,7 @@
 /// 6. Dibuja el ícono de estado
 /// 
 /// Todo esto ocurre en el motor gráfico de Flutter, NO en componentes Android
+library;
 
 import 'package:flutter/material.dart';
 import '../models/producto.dart';
@@ -23,11 +24,11 @@ class ProductoCard extends StatelessWidget {
   final VoidCallback onLongPress;
 
   const ProductoCard({
-    Key? key,
+    super.key,
     required this.producto,
     required this.onTap,
     required this.onLongPress,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

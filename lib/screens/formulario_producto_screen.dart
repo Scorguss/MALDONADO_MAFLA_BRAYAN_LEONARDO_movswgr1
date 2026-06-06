@@ -9,6 +9,7 @@
 /// 
 /// Todos estos componentes se dibujan en el FlutterView usando Skia,
 /// no son vistas nativas de Android
+library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -21,9 +22,9 @@ class FormularioProductoScreen extends StatefulWidget {
   final Producto? producto; // null si es crear, Producto si es editar
 
   const FormularioProductoScreen({
-    Key? key,
+    super.key,
     this.producto,
-  }) : super(key: key);
+  });
 
   @override
   State<FormularioProductoScreen> createState() => _FormularioProductoScreenState();
